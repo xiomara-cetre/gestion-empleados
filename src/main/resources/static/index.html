@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Empleados - Prueba Técnica</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-4 md:p-8">
+    <div class="max-w-5xl mx-auto bg-white p-6 rounded-lg shadow-lg">
+        <h1 class="text-3xl font-bold mb-6 text-center text-blue-600">Registro de Empleados</h1>
+        
+        <div class="bg-gray-50 p-4 rounded-md mb-8 border border-gray-200">
+            <h2 class="text-lg font-semibold mb-3">Nuevo Empleado</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input id="nombre" type="text" placeholder="Nombre Completo" class="border p-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
+                <input id="cargo" type="text" placeholder="Cargo (Ej: Desarrollador)" class="border p-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
+                <input id="email" type="email" placeholder="Correo Electrónico" class="border p-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
+                <input id="fecha" type="date" class="border p-2 rounded focus:outline-none focus:ring-2 focus:ring-blue-400">
+                <button onclick="guardarEmpleado()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded md:col-span-2 transition duration-300">
+                    + Registrar Empleado
+                </button>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-blue-500 text-white">
+                        <th class="p-3 border">Nombre</th>
+                        <th class="p-3 border">Cargo</th>
+                        <th class="p-3 border">Email</th>
+                        <th class="p-3 border">Fecha de Ingreso</th>
+                        <th class="p-3 border text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaEmpleados" class="text-gray-700">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api/empleados';
+
+        // Cargar empleados al abrir la página
+        async function cargarEmpleados() {
+            try {
+                const res = await fetch(API_URL);
+                const data = await res.json();
+                const tabla = document.getElementById('tablaEmpleados');
+                
+                // Limpiar tabla antes de llenar
+                tabla.innerHTML = "";
+
+                if (data.length === 0) {
+                    tabla.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-500">No hay empleados registrados.</td></tr>`;
+                    return;
+                }
+
+                data.forEach(e => {
+                    const fila = document.createElement('tr');
+                    fila.className = "hover:bg-gray-100 transition";
+                    fila.innerHTML = `
+                        <td class="p-3 border">${e.nombreCompleto}</td>
+                        <td class="p-3 border">${e.cargo}</td>
+                        <td class="p-3 border">${e.email}</td>
+                        <td class="p-3 border">${e.fechaIngreso}</td>
+                        <td class="p-3 border text-center">
+                            <button onclick="eliminarEmpleado(${e.id})" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm transition">
+                                Eliminar
+                            </button>
+                        </td>
+                    `;
+                    tabla.appendChild(fila);
+                });
+            } catch (error) {
+                console.error("Error cargando empleados:", error);
+            }
+        }
+
+        // Guardar nuevo empleado
+        async function guardarEmpleado() {
+            const nombre = document.getElementById('nombre').value;
+            const cargo = document.getElementById('cargo').value;
+            const email = document.getElementById('email').value;
+            const fecha = document.getElementById('fecha').value;
+
+            // Validación simple
+            if (!nombre || !cargo || !email || !fecha) {
+                alert("Por favor, completa todos los campos.");
+                return;
+            }
+
+            const empleado = {
+                nombreCompleto: nombre,
+                cargo: cargo,
+                email: email,
+                fechaIngreso: fecha
+            };
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(empleado)
+                });
+
+                if (response.ok) {
+                    // Limpiar campos
+                    document.getElementById('nombre').value = "";
+                    document.getElementById('cargo').value = "";
+                    document.getElementById('email').value = "";
+                    document.getElementById('fecha').value = "";
+                    
+                    // Recargar tabla
+                    cargarEmpleados();
+                } else {
+                    alert("Error al guardar el empleado.");
+                }
+            } catch (error) {
+                console.error("Error:", error);
+            }
+        }
+
+        // Eliminar empleado
+        async function eliminarEmpleado(id) {
+            if (confirm('¿Estás seguro de que deseas eliminar este registro?')) {
+                try {
+                    const response = await fetch(`${API_URL}/${id}`, { 
+                        method: 'DELETE' 
+                    });
+                    
+                    if (response.ok) {
+                        cargarEmpleados();
+                    }
+                } catch (error) {
+                    console.error("Error al eliminar:", error);
+                }
+            }
+        }
+
+        // Ejecutar carga inicial
+        cargarEmpleados();
+    </script>
+</body>
+</html>
